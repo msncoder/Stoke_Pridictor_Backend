@@ -49,26 +49,27 @@ def get_db():
         clean_url += f"{separator}sslmode=require"
     
     try:
-        print("[Config] Importing psycopg2...")
-        import psycopg2
-        from psycopg2.extras import RealDictCursor
+        print("[Config] Importing psycopg...")
+        import psycopg
+        from psycopg.rows import dict_row
         
-        print(f"[Config] Connecting to database (SSL ensured)...")
-        cnx = psycopg2.connect(clean_url)
+        print(f"[Config] Connecting to database (sslmode=require)...")
+        # Use the requested connection format for Hugging Face compatibility
+        cnx = psycopg.connect(DATABASE_URL, sslmode="require", row_factory=dict_row)
         print("[Config] Connection established.")
-        # We use RealDictCursor to match the 'dictionary=True' behavior of PostgreSQL-connector
-        cursor = cnx.cursor(cursor_factory=RealDictCursor)
+        
+        cursor = cnx.cursor()
         return cnx, cursor
     except ImportError:
         raise RuntimeError(
-            "psycopg2-binary is not installed.\n"
-            "Run: pip install psycopg2-binary"
+            "psycopg is not installed.\n"
+            "Run: pip install psycopg"
         )
     except Exception as e:
         raise RuntimeError(
             f"Cannot connect to PostgreSQL.\n"
             f"Error: {e}\n"
-            f"Make sure DATABASE_URL in .env is correct."
+            f"Make sure DATABASE_URL is correct."
         )
 
 
