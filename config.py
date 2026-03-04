@@ -42,9 +42,9 @@ def get_db():
             "add it in Settings > Variables and secrets."
         )
     
-    # Clean the URL one more time and ensure SSL if it's Neon
+    # Clean the URL and ensure SSL for Neon or Supabase
     clean_url = DATABASE_URL
-    if "neon.tech" in clean_url and "sslmode=" not in clean_url:
+    if ("neon.tech" in clean_url or "supabase.com" in clean_url) and "sslmode=" not in clean_url:
         separator = "&" if "?" in clean_url else "?"
         clean_url += f"{separator}sslmode=require"
     
@@ -54,8 +54,8 @@ def get_db():
         from psycopg2.extras import RealDictCursor
         
         print(f"[Config] Connecting to database...")
-        # psycopg2 is much more stable for Hugging Face Spaces
-        cnx = psycopg2.connect(DATABASE_URL)
+        # Actually use the clean_url!
+        cnx = psycopg2.connect(clean_url)
         print("[Config] Connection established.")
         
         # Use RealDictCursor to match the dictionary behavior of your API
