@@ -50,8 +50,9 @@ def startup_event():
     print("[Main] Checking database existence...")
     try:
         # Try a simple query to see if tables exist
+        print("[Main] Executing test query...")
         config.fetchall("SELECT 1 FROM historical_prices LIMIT 1")
-        print("[Main] Database check passed.")
+        print("[Main] Test query successful.")
     except Exception as e:
         print(f"[Main] Database check failed or tables missing: {e}")
         print("[Main] Attempting auto-initialization...")

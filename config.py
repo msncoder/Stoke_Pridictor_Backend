@@ -49,10 +49,13 @@ def get_db():
         clean_url += f"{separator}sslmode=require"
     
     try:
+        print("[Config] Importing psycopg2...")
         import psycopg2
         from psycopg2.extras import RealDictCursor
         
+        print(f"[Config] Connecting to database (SSL ensured)...")
         cnx = psycopg2.connect(clean_url)
+        print("[Config] Connection established.")
         # We use RealDictCursor to match the 'dictionary=True' behavior of PostgreSQL-connector
         cursor = cnx.cursor(cursor_factory=RealDictCursor)
         return cnx, cursor
