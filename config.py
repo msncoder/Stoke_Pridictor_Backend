@@ -53,11 +53,19 @@ def get_db():
         import psycopg
         from psycopg.rows import dict_row
         
-        print(f"[Config] Connecting to database (sslmode=require)...")
-        # Use the requested connection format for Hugging Face compatibility
-        cnx = psycopg.connect(DATABASE_URL, sslmode="require", row_factory=dict_row)
-        print("[Config] Connection established.")
+        # Strip potential pooled suffix for cleaner connection if needed
+        unpooled_url = DATABASE_URL.replace("-pooler", "")
         
+        print(f"[Config] Connecting to database (sslmode=require)...")
+        try:
+            # First attempt: Original URL
+            cnx = psycopg.connect(DATABASE_URL, sslmode="require", row_factory=dict_row, connect_timeout=10)
+        except Exception as e1:
+            print(f"[Config] Initial connection failed: {e1}. Trying unpooled URL...")
+            # Second attempt: Unpooled URL (bypasses pgbouncer if that's the issue)
+            cnx = psycopg.connect(unpooled_url, sslmode="require", row_factory=dict_row, connect_timeout=10)
+
+        print("[Config] Connection established.")
         cursor = cnx.cursor()
         return cnx, cursor
     except ImportError:
