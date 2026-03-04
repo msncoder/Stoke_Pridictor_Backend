@@ -29,7 +29,7 @@ MarkupSafe
 mdurl
 ml_dtypes
 multitasking
-psycopg[binary]
+asyncpg
 namex
 nltk
 numpy
@@ -61,14 +61,15 @@ selenium
 webdriver-manager
 tensorboard
 tensorboard-data-server
-tensorflow
+tensorflow-cpu
 termcolor
+psycopg
 threadpoolctl
 tqdm
 typing_extensions
 tzdata
 urllib3
-validators
+validatorsa
 websockets
 Werkzeug
 wrapt
