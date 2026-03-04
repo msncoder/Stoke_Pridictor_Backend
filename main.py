@@ -57,8 +57,11 @@ def startup_event():
         print(f"[Main] Database check failed or tables missing: {e}")
         print("[Main] Attempting auto-initialization...")
         try:
-            init_db.init_db()
-            print("[Main] Database initialized successfully.")
+            success, msg = init_db.init_db()
+            if success:
+                print(f"[Main] Database initialized: {msg}")
+            else:
+                print(f"[Main] CRITICAL: Database initialization failed: {msg}")
         except Exception as init_err:
             print(f"[Main] CRITICAL: Auto-initialization failed: {init_err}")
 
@@ -118,6 +121,17 @@ def trigger_pipeline(background_tasks: BackgroundTasks):
     """Manually trigger the full pipeline in the background."""
     background_tasks.add_task(pipeline.run_full_pipeline)
     return {"message": "Pipeline triggered in background", "status": "processing"}
+
+@app.post("/api/migrate")
+def migrate_database():
+    """Manually run the database migration (schema.sql)."""
+    try:
+        success, msg = init_db.init_db()
+        if not success:
+            raise HTTPException(status_code=500, detail=msg)
+        return {"message": msg, "status": "success"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Migration failed: {str(e)}")
 
 @app.post("/api/import-historical")
 def trigger_import_historical(background_tasks: BackgroundTasks):

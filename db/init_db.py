@@ -12,8 +12,9 @@ def init_db():
     schema_path = Path(__file__).parent / "schema.sql"
     
     if not schema_path.exists():
-        print(f"Error: schema.sql not found at {schema_path}")
-        return
+        msg = f"Error: schema.sql not found at {schema_path}"
+        print(msg)
+        return False, msg
 
     try:
         with open(schema_path, "r", encoding="utf-8") as f:
@@ -22,10 +23,14 @@ def init_db():
         print("Executing schema.sql...")
         # config.execute handles connection management
         config.execute(sql)
-        print("Success! Database schema initialized.")
+        msg = "Success! Database schema initialized."
+        print(msg)
+        return True, msg
         
     except Exception as e:
-        print(f"Failed to initialize database: {e}")
+        msg = f"Failed to initialize database: {e}"
+        print(msg)
+        return False, msg
 
 if __name__ == "__main__":
     init_db()
