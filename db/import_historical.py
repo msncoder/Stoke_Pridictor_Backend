@@ -47,13 +47,12 @@ except ImportError:
     print("[import] Alternatively, use --csv to import from a local CSV file.")
 
 # Map internal symbol → Yahoo Finance ticker
-# Note: Pakistani stocks on Yahoo Finance typically use .KS suffix (Karachi Stock Exchange)
 YAHOO_MAP = {
-    "UBL":   "UBL.KS",    # United Bank Limited
-    "PSO":   "PSO.KS",    # Pakistan State Oil Limited
-    "HBL":   "HBL.KS",    # Habib Bank Limited
-    "ENGRO": "ENGRO.KS",  # Engro Corporation Limited (was EFERT.KA)
-    "OGDC":  "OGDC.KS",   # Oil & Gas Development Company Limited
+    "UBL":   "UBL.KA",
+    "PSO":   "PSO.KA",
+    "HBL":   "HBL.KA",
+    "ENGRO": "EFERT.KA",
+    "OGDC":  "OGDC.KA",
 }
 
 INSERT_SQL = """
@@ -66,24 +65,34 @@ INSERT_SQL = """
 def get_session():
     """
     Return a working HTTP session for yfinance.
-    Uses a standard requests.Session with high-quality browser headers.
-    This avoids incompatibility issues between yfinance and curl_cffi sessions
-    (like 'AttributeError: str object has no attribute name').
+    Tries curl_cffi impersonation targets in order, validates each with a real
+    lightweight request, and falls back to a plain requests.Session if none work.
     """
+    test_url = "https://query1.finance.yahoo.com/v1/test/getcrumb"
+
+    if curl_requests is not None:
+        for target in ("chrome120", "chrome116", "chrome107", "chrome104", "chrome101"):
+            try:
+                session = curl_requests.Session(impersonate=target)
+                # Validate: actually make a request so ImpersonateError fires here, not later
+                session.get(test_url, timeout=8)
+                print(f"[import] curl_cffi session OK with target={target}")
+                return session
+            except Exception:
+                continue
+
+    # Fallback: plain requests.Session with browser-like headers
+    print("[import] curl_cffi impersonation unavailable — using plain requests session")
     session = std_requests.Session()
     session.headers.update({
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/122.0.0.0 Safari/537.36"
+            "Chrome/120.0.0.0 Safari/537.36"
         ),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
         "Accept-Encoding": "gzip, deflate, br",
-        "DNT": "1",
-        "Connection": "keep-alive",
-        "Upgrade-Insecure-Requests": "1",
-        "Cache-Control": "max-age=0",
     })
     return session
 
@@ -94,36 +103,30 @@ def import_from_yahoo(symbol, period="2y"):
         print(f"[import] yfinance unavailable — skipping {symbol}")
         return 0
 
-    # Try different possible ticker formats for Pakistani stocks
-    ticker_options = [
-        YAHOO_MAP.get(symbol, f"{symbol}.KS"),  # Primary mapping
-        f"{symbol}.KA",                         # Karachi suffix
-        f"{symbol}.KS",                         # Karachi suffix alternative
-        f"{symbol}.PK",                         # Pakistan suffix
-    ]
+    ticker = YAHOO_MAP.get(symbol, f"{symbol}.KA")
+    print(f"[import] Downloading {symbol} ({ticker}) from Yahoo Finance ({period})…")
+
+    # Build a list of sessions to try: validated curl_cffi session first, then None (yfinance default)
+    session = get_session()
+    sessions_to_try = [session, None] if session is not None else [None]
 
     df = None
-    used_ticker = None
-
-    for ticker in ticker_options:
-        print(f"[import] Trying {symbol} ({ticker}) from Yahoo Finance ({period})…")
-
-        # Use a standard requests.Session for yfinance to ensure compatibility
-        session = get_session()
-
+    for sess in sessions_to_try:
         try:
-            df = yf.download(ticker, period=period, auto_adjust=True, progress=False, session=session)
-            if df is not None and not df.empty:
-                used_ticker = ticker
-                print(f"[import] Successfully downloaded using {ticker}")
-                break
+            df = yf.download(ticker, period=period, auto_adjust=True, progress=False, session=sess)
+            break  # success
         except Exception as e:
-            print(f"[import] Failed with {ticker}: {e}")
-            continue
+            err_str = str(e).lower()
+            if "impersonat" in err_str or "not supported" in err_str:
+                print(f"[import] Session impersonation failed for {symbol}, trying next fallback…")
+                continue
+            # Any other error — log and give up
+            print(f"[import] Download failed for {symbol}: {e}")
+            return 0
 
     if df is None or df.empty:
-        print(f"[import] No data returned for {symbol} after trying all ticker formats. "
-              f"Consider using alternative data sources.")
+        print(f"[import] No data returned for {symbol} ({ticker}). "
+              f"Check if the ticker is correct for PSX.")
         return 0
 
     # Flatten MultiIndex columns (yfinance ≥0.2 returns MultiIndex like ('Open','UBL.KA'))
