@@ -49,22 +49,21 @@ def get_db():
         clean_url += f"{separator}sslmode=require"
     
     try:
-        print("[Config] Importing psycopg2...")
-        import psycopg2
-        from psycopg2.extras import RealDictCursor
+        print("[Config] Importing psycopg...")
+        import psycopg
+        from psycopg.rows import dict_row
         
         print(f"[Config] Connecting to database...")
-        # Actually use the clean_url!
-        cnx = psycopg2.connect(clean_url)
+        # psycopg 3: set row_factory=dict_row on the connection
+        cnx = psycopg.connect(clean_url, row_factory=dict_row)
         print("[Config] Connection established.")
         
-        # Use RealDictCursor to match the dictionary behavior of your API
-        cursor = cnx.cursor(cursor_factory=RealDictCursor)
+        cursor = cnx.cursor()
         return cnx, cursor
     except ImportError:
         raise RuntimeError(
-            "psycopg2-binary is not installed.\n"
-            "Run: pip install psycopg2-binary"
+            "psycopg is not installed.\n"
+            "Run: pip install \"psycopg[binary]\""
         )
     except Exception as e:
         raise RuntimeError(
@@ -92,7 +91,9 @@ def execute(sql, params=None, fetch=False, many=False):
             result = cursor.fetchall()
         
         cnx.commit()
-        return result if fetch else cursor.lastrowid
+        # psycopg 3 doesn't have lastrowid. If you need an ID, 
+        # use 'INSERT ... RETURNING id' and fetch=True.
+        return result if fetch else None
     finally:
         cursor.close()
         cnx.close()

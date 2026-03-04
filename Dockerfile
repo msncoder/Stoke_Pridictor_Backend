@@ -9,7 +9,7 @@
 FROM python:3.10-slim
 
 # ── System dependencies ───────────────────────────────────────────────────────
-# libpq-dev      → psycopg2 (compiled against system PostgreSQL client)
+# libpq-dev      → psycopg (v3) (compiled against system PostgreSQL client)
 # libcurl4-openssl-dev + libssl-dev → curl_cffi
 # gcc / g++ / python3-dev → compile any native wheels
 # chromium / chromium-driver → Selenium support
