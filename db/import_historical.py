@@ -47,12 +47,14 @@ except ImportError:
     print("[import] Alternatively, use --csv to import from a local CSV file.")
 
 # Map internal symbol → Yahoo Finance ticker
+# Note: For Pakistani stocks, the availability on Yahoo Finance varies.
+# Some may use .KA (Karachi) or .KS suffixes, or may not be available at all.
 YAHOO_MAP = {
-    "UBL":   "UBL.KA",
-    "PSO":   "PSO.KA",
-    "HBL":   "HBL.KA",
-    "ENGRO": "EFERT.KA",
-    "OGDC":  "OGDC.KA",
+    "UBL":   "UBL.KA",    # United Bank Limited
+    "PSO":   "PSO.KA",    # Pakistan State Oil Limited
+    "HBL":   "HBL.KA",    # Habib Bank Limited
+    "ENGRO": "EFERT.KA",  # Engro Fertilizers (sometimes ENGRO.KA)
+    "OGDC":  "OGDC.KA",   # Oil & Gas Development Company Limited
 }
 
 INSERT_SQL = """
@@ -93,6 +95,7 @@ def import_from_yahoo(symbol, period="2y"):
         print(f"[import] yfinance unavailable — skipping {symbol}")
         return 0
 
+    # Try the mapped ticker first
     ticker = YAHOO_MAP.get(symbol, f"{symbol}.KA")
     print(f"[import] Downloading {symbol} ({ticker}) from Yahoo Finance ({period})…")
 
@@ -102,12 +105,18 @@ def import_from_yahoo(symbol, period="2y"):
     try:
         df = yf.download(ticker, period=period, auto_adjust=True, progress=False, session=session)
     except Exception as e:
-        print(f"[import] Download failed for {symbol}: {e}")
+        print(f"[import] Download failed for {symbol} ({ticker}): {e}")
+
+        # The error suggests Yahoo Finance may not support these tickers properly
+        # or there might be rate limiting/blocking. Try alternative approach.
+        print(f"[import] Yahoo Finance may not support {ticker}. Pakistani stocks might not be available on Yahoo Finance.")
+        print(f"[import] Consider using alternative data sources or manually importing historical data via CSV.")
         return 0
 
     if df is None or df.empty:
         print(f"[import] No data returned for {symbol} ({ticker}). "
-              f"Check if the ticker is correct for PSX.")
+              f"Pakistani stocks may not be available on Yahoo Finance.")
+        print(f"[import] Consider using alternative data sources or manually importing historical data via CSV.")
         return 0
 
     # Flatten MultiIndex columns (yfinance ≥0.2 returns MultiIndex like ('Open','UBL.KA'))
@@ -172,11 +181,16 @@ def import_from_csv(csv_path, symbol):
 def run_import_all(period="2y"):
     """Programmatic entry point to import all default stocks."""
     print(f"[import] Starting bulk import for: {list(YAHOO_MAP.keys())}")
+    print(f"[import] Note: Pakistani stocks may not be available on Yahoo Finance.")
+    print(f"[import] If import fails, consider using CSV import method:")
+    print(f"[import]   python db/import_historical.py --csv your_data.csv --symbol SYMBOL")
     total = 0
     for symbol in YAHOO_MAP:
         n = import_from_yahoo(symbol, period)
         total += n
     print(f"\n[import] Total: {total} rows imported across {len(YAHOO_MAP)} stocks.")
+    if total == 0:
+        print(f"[import] WARNING: No data imported. Consider alternative data sources or CSV import.")
     return total
 
 
