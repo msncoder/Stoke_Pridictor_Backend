@@ -14,18 +14,13 @@ FROM python:3.10-slim
 # gcc / g++ / python3-dev → compile any native wheels
 # chromium / chromium-driver → Selenium support
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        curl \
         gcc \
         g++ \
         python3-dev \
         libpq-dev \
-        libcurl4-openssl-dev \
         libssl-dev \
-        chromium \
-        chromium-driver \
     && rm -rf /var/lib/apt/lists/*
-
+    
 # ── Non-root user required by Hugging Face Spaces ────────────────────────────
 RUN useradd -m -u 1000 appuser
 

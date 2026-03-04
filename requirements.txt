@@ -62,7 +62,7 @@ tensorboard
 tensorboard-data-server
 tensorflow-cpu
 termcolor
-psycopg
+psycopg==3.1.18
 threadpoolctl
 tqdm
 typing_extensions
