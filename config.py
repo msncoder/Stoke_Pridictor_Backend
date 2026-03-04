@@ -28,7 +28,8 @@ _load_env()
 PROJECT_ROOT = Path(__file__).parent
 
 # ── PostgreSQL (Neon) (REQUIRED) ──────────────────────────────
-DATABASE_URL = os.environ.get("DATABASE_URL")
+_raw_url = os.environ.get("DATABASE_URL", "")
+DATABASE_URL = _raw_url.strip() if _raw_url else None
 
 def get_db():
     """
@@ -41,11 +42,17 @@ def get_db():
             "add it in Settings > Variables and secrets."
         )
     
+    # Clean the URL one more time and ensure SSL if it's Neon
+    clean_url = DATABASE_URL
+    if "neon.tech" in clean_url and "sslmode=" not in clean_url:
+        separator = "&" if "?" in clean_url else "?"
+        clean_url += f"{separator}sslmode=require"
+    
     try:
         import psycopg2
         from psycopg2.extras import RealDictCursor
         
-        cnx = psycopg2.connect(DATABASE_URL)
+        cnx = psycopg2.connect(clean_url)
         # We use RealDictCursor to match the 'dictionary=True' behavior of PostgreSQL-connector
         cursor = cnx.cursor(cursor_factory=RealDictCursor)
         return cnx, cursor
