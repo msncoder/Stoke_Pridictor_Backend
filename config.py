@@ -49,35 +49,28 @@ def get_db():
         clean_url += f"{separator}sslmode=require"
     
     try:
-        print("[Config] Importing psycopg...")
-        import psycopg
-        from psycopg.rows import dict_row
+        print("[Config] Importing psycopg2...")
+        import psycopg2
+        from psycopg2.extras import RealDictCursor
         
-        # Strip potential pooled suffix for cleaner connection if needed
-        unpooled_url = DATABASE_URL.replace("-pooler", "")
-        
-        print(f"[Config] Connecting to database (sslmode=require)...")
-        try:
-            # First attempt: Original URL
-            cnx = psycopg.connect(DATABASE_URL, sslmode="require", row_factory=dict_row, connect_timeout=10)
-        except Exception as e1:
-            print(f"[Config] Initial connection failed: {e1}. Trying unpooled URL...")
-            # Second attempt: Unpooled URL (bypasses pgbouncer if that's the issue)
-            cnx = psycopg.connect(unpooled_url, sslmode="require", row_factory=dict_row, connect_timeout=10)
-
+        print(f"[Config] Connecting to database...")
+        # psycopg2 is much more stable for Hugging Face Spaces
+        cnx = psycopg2.connect(DATABASE_URL)
         print("[Config] Connection established.")
-        cursor = cnx.cursor()
+        
+        # Use RealDictCursor to match the dictionary behavior of your API
+        cursor = cnx.cursor(cursor_factory=RealDictCursor)
         return cnx, cursor
     except ImportError:
         raise RuntimeError(
-            "psycopg is not installed.\n"
-            "Run: pip install psycopg"
+            "psycopg2-binary is not installed.\n"
+            "Run: pip install psycopg2-binary"
         )
     except Exception as e:
         raise RuntimeError(
             f"Cannot connect to PostgreSQL.\n"
             f"Error: {e}\n"
-            f"Make sure DATABASE_URL is correct."
+            f"Make sure your DATABASE_URL is correct."
         )
 
 
