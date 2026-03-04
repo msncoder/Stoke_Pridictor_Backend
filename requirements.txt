@@ -29,7 +29,6 @@ MarkupSafe
 mdurl
 ml_dtypes
 multitasking
-asyncpg
 namex
 nltk
 numpy
@@ -69,7 +68,7 @@ tqdm
 typing_extensions
 tzdata
 urllib3
-validatorsa
+validators
 websockets
 Werkzeug
 wrapt
