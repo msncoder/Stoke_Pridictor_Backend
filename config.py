@@ -36,7 +36,10 @@ def get_db():
     Callers are responsible for calling cnx.close() when done.
     """
     if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not set in .env")
+        raise RuntimeError(
+            "DATABASE_URL is not set. If you are on Hugging Face Spaces, "
+            "add it in Settings > Variables and secrets."
+        )
     
     try:
         import psycopg2

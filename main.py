@@ -14,7 +14,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 import config
 import pipeline
-from db import import_historical
+from db import init_db, import_historical
 
 import os
 
@@ -45,8 +45,23 @@ app.add_middleware(
 scheduler = BackgroundScheduler()
 
 @app.on_event("startup")
-def start_scheduler():
-    # Schedule the full pipeline to run daily at midnight
+def startup_event():
+    # 1. Check/Initialize Database
+    print("[Main] Checking database existence...")
+    try:
+        # Try a simple query to see if tables exist
+        config.fetchall("SELECT 1 FROM historical_prices LIMIT 1")
+        print("[Main] Database check passed.")
+    except Exception as e:
+        print(f"[Main] Database check failed or tables missing: {e}")
+        print("[Main] Attempting auto-initialization...")
+        try:
+            init_db.init_db()
+            print("[Main] Database initialized successfully.")
+        except Exception as init_err:
+            print(f"[Main] CRITICAL: Auto-initialization failed: {init_err}")
+
+    # 2. Start Scheduler
     scheduler.add_job(pipeline.run_full_pipeline, 'cron', hour=0, minute=0)
     scheduler.start()
     print("[Main] Scheduler started. Pipeline scheduled for 00:00 daily.")
@@ -64,29 +79,38 @@ def read_root():
 @app.get("/api/stocks")
 def get_stocks():
     """Return available stock symbols."""
-    rows = config.fetchall("SELECT DISTINCT symbol FROM historical_prices")
-    return {"stocks": [r['symbol'] for r in rows]}
+    try:
+        rows = config.fetchall("SELECT DISTINCT symbol FROM historical_prices")
+        return {"stocks": [r['symbol'] for r in rows]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 @app.get("/api/predictions/{symbol}")
 def get_predictions(symbol: str):
     """Return latest predictions for a given stock."""
-    rows = config.fetchall(
-        "SELECT * FROM predictions WHERE symbol = %s ORDER BY predicted_at DESC LIMIT 50",
-        (symbol,)
-    )
-    if not rows:
-        raise HTTPException(status_code=404, detail=f"No predictions found for {symbol}")
-    return {"symbol": symbol, "predictions": rows}
+    try:
+        rows = config.fetchall(
+            "SELECT * FROM predictions WHERE symbol = %s ORDER BY predicted_at DESC LIMIT 50",
+            (symbol,)
+        )
+        if not rows:
+            return {"symbol": symbol, "predictions": [], "message": "No predictions found"}
+        return {"symbol": symbol, "predictions": rows}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 @app.get("/api/historical/{symbol}")
 def get_historical(symbol: str):
     """Return historical prices for a given stock."""
-    rows = config.fetchall(
-        "SELECT trade_date, close_price FROM historical_prices WHERE symbol = %s ORDER BY trade_date DESC LIMIT 100",
-        (symbol,)
-    )
-    # Reverse to have chronological order for charts
-    return {"symbol": symbol, "data": rows[::-1]}
+    try:
+        rows = config.fetchall(
+            "SELECT trade_date, close_price FROM historical_prices WHERE symbol = %s ORDER BY trade_date DESC LIMIT 100",
+            (symbol,)
+        )
+        # Reverse to have chronological order for charts
+        return {"symbol": symbol, "data": rows[::-1]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 @app.post("/api/trigger")
 def trigger_pipeline(background_tasks: BackgroundTasks):
