@@ -6,6 +6,10 @@ apscheduler==3.10.4
 # Database
 psycopg==3.1.18
 
+# Selenium & Scraping
+selenium==4.18.1
+webdriver-manager==4.0.1
+
 # Core ML & Data
 numpy==1.26.4
 pandas==2.2.2
