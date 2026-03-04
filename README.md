@@ -1,3 +1,12 @@
+---
+title: SMAP-FYP Stock Predictor Backend
+emoji: 📈
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+pinned: false
+---
+
 # Stock Predictor Backend
 
 This project serves as the backend for the SMAP-FYP Stock Prediction system, handling automated data ingestion, technical indicator calculation, and LSTM-based forecasting.
