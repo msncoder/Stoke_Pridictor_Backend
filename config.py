@@ -55,7 +55,13 @@ def get_db():
         
         print(f"[Config] Connecting to database...")
         # psycopg 3: set row_factory=dict_row on the connection
-        cnx = psycopg.connect(clean_url, row_factory=dict_row)
+        # Use prepare_threshold=-1 to completely disable prepared statements
+        # (needed for PgBouncer/Supabase pooler compatibility)
+        cnx = psycopg.connect(
+            clean_url,
+            row_factory=dict_row,
+            prepare_threshold=-1
+        )
         print("[Config] Connection established.")
         
         cursor = cnx.cursor()
@@ -73,31 +79,54 @@ def get_db():
         )
 
 
+# def execute(sql, params=None, fetch=False, many=False):
+#     """
+#     Convenience wrapper — runs SQL, commits, and returns rows if fetch=True.
+#     Raises RuntimeError on connection failure.
+#     """
+#     cnx, cursor = get_db()
+#     try:
+#         if many:
+#             cursor.executemany(sql, params or [])
+#         else:
+#             cursor.execute(sql, params or ())
+        
+#         # Fetch results BEFORE committing if needed
+#         result = None
+#         if fetch:
+#             result = cursor.fetchall()
+        
+#         cnx.commit()
+#         # psycopg 3 doesn't have lastrowid. If you need an ID, 
+#         # use 'INSERT ... RETURNING id' and fetch=True.
+#         return result if fetch else None
+#     finally:
+#         cursor.close()
+#         cnx.close()
+
+
+_db_connection = None
+
 def execute(sql, params=None, fetch=False, many=False):
-    """
-    Convenience wrapper — runs SQL, commits, and returns rows if fetch=True.
-    Raises RuntimeError on connection failure.
-    """
-    cnx, cursor = get_db()
+    global _db_connection
+    if _db_connection is None:
+        _db_connection, _ = get_db()
+    
+    cursor = _db_connection.cursor()
     try:
         if many:
             cursor.executemany(sql, params or [])
         else:
             cursor.execute(sql, params or ())
         
-        # Fetch results BEFORE committing if needed
         result = None
         if fetch:
             result = cursor.fetchall()
         
-        cnx.commit()
-        # psycopg 3 doesn't have lastrowid. If you need an ID, 
-        # use 'INSERT ... RETURNING id' and fetch=True.
+        _db_connection.commit()
         return result if fetch else None
     finally:
         cursor.close()
-        cnx.close()
-
 
 def fetchall(sql, params=None):
     """Run a SELECT and return all rows as list of dicts."""
