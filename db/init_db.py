@@ -21,9 +21,20 @@ def init_db():
             sql = f.read()
 
         print("Executing schema.sql...")
-        # config.execute handles connection management
-        config.execute(sql)
-        msg = "Success! Database schema initialized."
+        
+        # Split statements by semicolon and execute individually
+        # (PgBouncer doesn't handle multi-statement execution well)
+        statements = [stmt.strip() for stmt in sql.split(';') if stmt.strip()]
+        
+        for i, statement in enumerate(statements, 1):
+            try:
+                config.execute(statement)
+                print(f"  ✓ Statement {i}/{len(statements)} executed")
+            except Exception as e:
+                print(f"  ✗ Statement {i} failed: {e}")
+                raise
+        
+        msg = f"Success! Database schema initialized ({len(statements)} statements)."
         print(msg)
         return True, msg
         

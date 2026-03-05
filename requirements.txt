@@ -13,6 +13,7 @@ feedparser
 flatbuffers
 frozendict
 gast
+gast
 google-pasta
 goose3
 grpcio

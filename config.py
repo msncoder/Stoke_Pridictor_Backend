@@ -109,24 +109,29 @@ _db_connection = None
 
 def execute(sql, params=None, fetch=False, many=False):
     global _db_connection
-    if _db_connection is None:
-        _db_connection, _ = get_db()
-    
-    cursor = _db_connection.cursor()
     try:
-        if many:
-            cursor.executemany(sql, params or [])
-        else:
-            cursor.execute(sql, params or ())
+        if _db_connection is None:
+            _db_connection, _ = get_db()
         
-        result = None
-        if fetch:
-            result = cursor.fetchall()
-        
-        _db_connection.commit()
-        return result if fetch else None
-    finally:
-        cursor.close()
+        cursor = _db_connection.cursor()
+        try:
+            if many:
+                cursor.executemany(sql, params or [])
+            else:
+                cursor.execute(sql, params or ())
+            
+            result = None
+            if fetch:
+                result = cursor.fetchall()
+            
+            _db_connection.commit()
+            return result if fetch else None
+        finally:
+            cursor.close()
+    except Exception as e:
+        # Connection is likely stale/closed. Reset it for next use.
+        _db_connection = None
+        raise
 
 def fetchall(sql, params=None):
     """Run a SELECT and return all rows as list of dicts."""
