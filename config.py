@@ -49,22 +49,27 @@ def get_db():
         clean_url += f"{separator}sslmode=require"
     
     try:
-        print("[Config] Importing psycopg2...")
-        import psycopg2
-        import psycopg2.extras
+        print("[Config] Importing psycopg...")
+        import psycopg
+        from psycopg.rows import dict_row
         
         print(f"[Config] Connecting to database...")
-        # psycopg2: Use DictCursor for dict-like rows
-        cnx = psycopg2.connect(clean_url)
+        # psycopg 3: set row_factory=dict_row on the connection
+        # Use prepare_threshold=-1 to completely disable prepared statements
+        # (needed for PgBouncer/Supabase pooler compatibility)
+        cnx = psycopg.connect(
+            clean_url,
+            row_factory=dict_row,
+            prepare_threshold=-1
+        )
         print("[Config] Connection established.")
         
-        # We'll return the connection and a DictCursor
-        cursor = cnx.cursor(cursor_factory=psycopg2.extras.DictCursor)
+        cursor = cnx.cursor()
         return cnx, cursor
     except ImportError:
         raise RuntimeError(
-            "psycopg2 is not installed.\n"
-            "Run: pip install psycopg2-binary"
+            "psycopg is not installed.\n"
+            "Run: pip install \"psycopg[binary]\""
         )
     except Exception as e:
         raise RuntimeError(
@@ -108,8 +113,7 @@ def execute(sql, params=None, fetch=False, many=False):
         if _db_connection is None:
             _db_connection, _ = get_db()
         
-        import psycopg2.extras
-        cursor = _db_connection.cursor(cursor_factory=psycopg2.extras.DictCursor)
+        cursor = _db_connection.cursor()
         try:
             if many:
                 cursor.executemany(sql, params or [])

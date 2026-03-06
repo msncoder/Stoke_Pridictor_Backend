@@ -30,7 +30,7 @@ MarkupSafe
 mdurl
 ml_dtypes
 multitasking
-psycopg2-binary
+psycopg[binary]
 namex
 nltk
 numpy
