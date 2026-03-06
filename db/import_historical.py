@@ -25,6 +25,7 @@ import argparse
 import csv
 from datetime import datetime
 from pathlib import Path
+import os
 
 import requests as std_requests
 
@@ -63,11 +64,19 @@ INSERT_SQL = """
 """
 
 def get_session():
+    """Return a working HTTP session for yfinance.
+
+    By default this function does **not** force curl_cffi impersonation, because
+    some environments (e.g., Render) can fail with errors like:
+        "Impersonating chrome136 is not supported"
+
+    Use the env var `ENABLE_CURL_IMPERSONATION=1` to enable curl_cffi impersonation
+    (useful in environments where Yahoo Finance blocks plain requests).
     """
-    Return a working HTTP session for yfinance.
-    Tries curl_cffi impersonation targets in order, validates each with a real
-    lightweight request, and falls back to a plain requests.Session if none work.
-    """
+    # The default behavior is to let yfinance use its normal requests.Session.
+    if os.getenv("ENABLE_CURL_IMPERSONATION", "0").strip().lower() not in ("1", "true", "yes"):
+        return None
+
     test_url = "https://query1.finance.yahoo.com/v1/test/getcrumb"
 
     if curl_requests is not None:
