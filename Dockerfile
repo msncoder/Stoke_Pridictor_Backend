@@ -3,6 +3,8 @@
 # ──────────────────────────────────────────────────────────────────────────────
 FROM python:3.10-slim
 
+ENV TF_ENABLE_ONEDNN_OPTS=0
+ENV TF_CPP_MIN_LOG_LEVEL=2
 # ── System dependencies ───────────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \

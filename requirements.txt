@@ -30,7 +30,7 @@ MarkupSafe
 mdurl
 ml_dtypes
 multitasking
-psycopg[binary]
+psycopg2-binary
 namex
 nltk
 numpy
@@ -62,7 +62,7 @@ selenium
 webdriver-manager
 tensorboard
 tensorboard-data-server
-tensorflow
+tensorflow-cpu
 termcolor
 threadpoolctl
 tqdm

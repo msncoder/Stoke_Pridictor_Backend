@@ -189,7 +189,7 @@ def import_from_csv(csv_path, symbol):
 
 
 def run_import_all(period="2y"):
-    """Programmatic entry point to import all default stocks."""
+    # """Programmatic entry point to import all default stocks."""
     print(f"[import] Starting bulk import for: {list(YAHOO_MAP.keys())}")
     total = 0
     for symbol in YAHOO_MAP:

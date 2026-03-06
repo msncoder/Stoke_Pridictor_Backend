@@ -18,6 +18,10 @@ from db import init_db, import_historical
 
 import os
 
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+
 app = FastAPI(title="SMAP-FYP Stock Prediction API")
 
 # ---------------------------------------------------------------------------
