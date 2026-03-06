@@ -46,37 +46,37 @@ app.add_middleware(
 )
 
 # --- Scheduler Setup ---
-scheduler = BackgroundScheduler()
+# scheduler = BackgroundScheduler()
 
-@app.on_event("startup")
-def startup_event():
-    # 1. Check/Initialize Database
-    print("[Main] Checking database existence...")
-    try:
-        # Try a simple query to see if tables exist
-        print("[Main] Executing test query...")
-        config.fetchall("SELECT 1 FROM historical_prices LIMIT 1")
-        print("[Main] Test query successful.")
-    except Exception as e:
-        print(f"[Main] Database check failed or tables missing: {e}")
-        print("[Main] Attempting auto-initialization...")
-        try:
-            success, msg = init_db.init_db()
-            if success:
-                print(f"[Main] Database initialized: {msg}")
-            else:
-                print(f"[Main] CRITICAL: Database initialization failed: {msg}")
-        except Exception as init_err:
-            print(f"[Main] CRITICAL: Auto-initialization failed: {init_err}")
+# @app.on_event("startup")
+# def startup_event():
+#     # 1. Check/Initialize Database
+#     print("[Main] Checking database existence...")
+#     try:
+#         # Try a simple query to see if tables exist
+#         print("[Main] Executing test query...")
+#         config.fetchall("SELECT 1 FROM historical_prices LIMIT 1")
+#         print("[Main] Test query successful.")
+#     except Exception as e:
+#         print(f"[Main] Database check failed or tables missing: {e}")
+#         print("[Main] Attempting auto-initialization...")
+#         try:
+#             success, msg = init_db.init_db()
+#             if success:
+#                 print(f"[Main] Database initialized: {msg}")
+#             else:
+#                 print(f"[Main] CRITICAL: Database initialization failed: {msg}")
+#         except Exception as init_err:
+#             print(f"[Main] CRITICAL: Auto-initialization failed: {init_err}")
 
-    # 2. Start Scheduler
-    scheduler.add_job(pipeline.run_full_pipeline, 'cron', hour=0, minute=0)
-    scheduler.start()
-    print("[Main] Scheduler started. Pipeline scheduled for 00:00 daily.")
+#     # 2. Start Scheduler
+#     scheduler.add_job(pipeline.run_full_pipeline, 'cron', hour=0, minute=0)
+#     scheduler.start()
+#     print("[Main] Scheduler started. Pipeline scheduled for 00:00 daily.")
 
-@app.on_event("shutdown")
-def shutdown_scheduler():
-    scheduler.shutdown()
+# @app.on_event("shutdown")
+# def shutdown_scheduler():
+#     scheduler.shutdown()
 
 # --- API Endpoints ---
 
