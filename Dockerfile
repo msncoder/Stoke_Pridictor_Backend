@@ -46,4 +46,6 @@ ENV CHROMEDRIVER_PATH=/usr/bin/chromium-driver
 USER 1000
 
 # ── Start FastAPI (HF requirement) ─────────────────────────────────────────────
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "7860"]
+# Use the PORT env var when provided (Render, Heroku, etc.).
+# Default to 7860 for Hugging Face Spaces compatibility.
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}"]

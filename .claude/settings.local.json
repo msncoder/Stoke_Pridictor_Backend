@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir C:\\\\Users\\\\SAAD\\\\Desktop\\\\stoke-pridictor\\\\Stock-Pridictor:*)"
+    ]
+  }
+}
