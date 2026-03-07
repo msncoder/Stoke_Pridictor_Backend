@@ -48,4 +48,5 @@ USER 1000
 # ── Start FastAPI (HF requirement) ─────────────────────────────────────────────
 # Use the PORT env var when provided (Render, Heroku, etc.).
 # Default to 7860 for Hugging Face Spaces compatibility.
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+# CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+CMD ["sh","-c","uvicorn main:app --host 0.0.0.0 --port $PORT"]
